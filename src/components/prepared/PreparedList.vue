@@ -14,6 +14,18 @@ const ARROW_NAVIGATION_INTERVAL = 50
 
 const currentPassage = computed(() => preparedStore.currentPassage)
 
+const currentPassageDisplayed = computed(() => {
+  return bannerStore.visible && currentPassage.value && isDisplayed(currentPassage.value)
+})
+
+function isDisplayed(passage) {
+  return (
+    bannerStore.visible &&
+    bannerStore.scripture.reference === passage.reference &&
+    bannerStore.scripture.translation === passage.translation
+  )
+}
+
 function moveUp(index) {
   preparedStore.reorderPassages(index, index - 1)
 }
@@ -22,17 +34,21 @@ function moveDown(index) {
   preparedStore.reorderPassages(index, index + 1)
 }
 
-function isDisplayed(passage) {
-  return (
-    bannerStore.scripture.reference === passage.reference &&
-    bannerStore.scripture.translation === passage.translation
-  )
-}
-
 function displayPassage(passage) {
   if (!passage) return
 
   bannerStore.displayScripture(passage)
+}
+
+function toggleDisplay() {
+  if (!currentPassage.value) return
+
+  if (currentPassageDisplayed.value) {
+    bannerStore.setVisibility(false)
+    return
+  }
+
+  displayPassage(currentPassage.value)
 }
 
 function selectPassage(id) {
@@ -46,10 +62,7 @@ function navigate(direction) {
 
   if (targetIndex < 0 || targetIndex >= passages.length) return
 
-  const passage = passages[targetIndex]
-
-  selectPassage(passage.id)
-  displayPassage(passage)
+  selectPassage(passages[targetIndex].id)
 }
 
 function handleKeydown(event) {
@@ -58,14 +71,34 @@ function handleKeydown(event) {
 
   if (!passages.length) return
 
+  const target = event.target
+
+  // Don't intercept shortcuts while interacting with editable controls.
+  if (
+    target instanceof HTMLElement &&
+    (target.isContentEditable ||
+      target.closest('input, textarea, select, [contenteditable="true"]'))
+  ) {
+    return
+  }
+
   // Ignore repeated Enter/Space events while a key is held.
   if ((event.key === 'Enter' || event.key === ' ') && event.repeat) {
     event.preventDefault()
     return
   }
 
-  // Allow individual function buttons to handle their own keys.
-  if ((event.key === 'Enter' || event.key === ' ') && event.target.closest('button')) {
+  // Allow individual buttons to handle their own Enter/Space events.
+  if ((event.key === 'Enter' || event.key === ' ') && target.closest('button')) {
+    return
+  }
+
+  if (event.key === 'Escape') {
+    if (bannerStore.visible) {
+      event.preventDefault()
+      bannerStore.setVisibility(false)
+    }
+
     return
   }
 
@@ -109,8 +142,13 @@ function handleKeydown(event) {
 
     if (!passage) return
 
-    if (isDisplayed(passage)) {
-      navigate(1)
+    if (currentPassageDisplayed.value) {
+      const nextPassage = passages[index + 1]
+
+      if (!nextPassage) return
+
+      selectPassage(nextPassage.id)
+      displayPassage(nextPassage)
       return
     }
 
@@ -155,7 +193,7 @@ watch(currentPassage, (passage) => {
   if (passage) scrollPassageIntoView(passage.id)
 })
 
-// Also follow passages displayed from another control or browser instance.
+// Follow passages displayed from another control or browser instance.
 watch(
   () => [bannerStore.scripture.reference, bannerStore.scripture.translation],
   ([reference, translation]) => {
@@ -248,7 +286,7 @@ watch(
       </div>
     </div>
 
-    <div class="flex shrink-0 items-center justify-between gap-2">
+    <div class="flex shrink-0 items-center gap-2">
       <button
         type="button"
         :disabled="!preparedStore.hasPrevious"
@@ -260,16 +298,30 @@ watch(
 
       <button
         type="button"
+        :disabled="!currentPassage"
+        @click="toggleDisplay"
+        class="btn flex-[1.5]"
+        :class="
+          currentPassageDisplayed
+            ? 'border-danger bg-danger text-white hover:bg-danger/90'
+            : 'border-success bg-success text-white hover:bg-success/90'
+        "
+      >
+        {{ currentPassageDisplayed ? 'Hide' : 'Display' }}
+      </button>
+
+      <button
+        type="button"
         :disabled="!preparedStore.hasNext"
         @click="navigate(1)"
-        class="btn btn-primary flex-1"
+        class="btn btn-secondary flex-1"
       >
         Next
       </button>
     </div>
 
     <p class="shrink-0 text-xs text-text-muted">
-      ↑ / ↓ Select · Ctrl + ↑ / ↓ Reorder · Enter / Space Display
+      ↑ / ↓ Select · Ctrl + ↑ / ↓ Reorder · Enter / Space Display or Advance · Esc Hide
     </p>
   </section>
 </template>

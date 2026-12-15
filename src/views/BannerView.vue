@@ -11,6 +11,8 @@ const verseElement = ref(null)
 const headingElement = ref(null)
 const underlineWidth = ref(0)
 
+const isPreview = new URLSearchParams(window.location.search).get('preview') === 'true'
+
 const MIN_FONT_SIZE = 12
 
 let resizeObserver
@@ -74,7 +76,7 @@ async function updateUnderlineWidth() {
 
   if (!headingElement.value) return
 
-  underlineWidth.value = headingElement.value.offsetWidth + 50
+  underlineWidth.value = headingElement.value.offsetWidth + (isPreview ? 20 : 50)
 }
 
 watch(
@@ -115,11 +117,15 @@ onBeforeUnmount(() => {
 <template>
   <Transition name="banner-fade" appear>
     <main
-      v-if="bannerStore.visible"
+      v-if="bannerStore.visible || isPreview"
       class="fixed inset-0 flex h-full w-full items-center justify-center px-4 py-4"
     >
+      <div v-if="isPreview && !bannerStore.visible" class="font-medium text-text-muted">
+        Banner Hidden
+      </div>
+
       <div
-        v-if="bannerStore.scripture.text?.trim()"
+        v-else-if="bannerStore.scripture.text?.trim()"
         class="relative flex h-full w-full max-w-none flex-col items-center gap-1 overflow-hidden rounded-lg px-8 py-3"
         :style="{
           '--banner-background': bannerStore.style.backgroundColor,
@@ -132,7 +138,7 @@ onBeforeUnmount(() => {
         `,
           color: bannerStore.style.textColor,
           boxShadow: '0 2px 12px 3px rgb(0 0 0 / 35%)',
-          maxWidth: `${bannerStore.style.bannerWidth ?? 90}%`,
+          maxWidth: isPreview ? '100%' : `${bannerStore.style.bannerWidth ?? 90}%`,
         }"
       >
         <span
@@ -143,7 +149,7 @@ onBeforeUnmount(() => {
         </span>
         <h1
           ref="headingElement"
-          class="w-fit shrink-0 text-2xl font-semibold leading-tight tracking-wide sm:text-3xl [text-shadow:0_2px_4px_rgb(0_0_0_/_60%)]"
+          lass="w-fit shrink-0 font-semibold leading-tight tracking-wide [text-shadow:0_2px_4px_rgb(0_0_0_/_60%)]"
           :style="{ color: bannerStore.style.referenceColor }"
         >
           {{ bannerStore.scripture.reference }}
@@ -160,10 +166,12 @@ onBeforeUnmount(() => {
         <div
           ref="verseContainer"
           class="flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden"
+          :class="{ 'px-2': isPreview, 'px-8': !isPreview }"
         >
           <p
             ref="verseElement"
             class="w-full text-3xl text-center font-medium leading-[1.2] sm:text-4xl [text-shadow:0_2px_5px_rgb(0_0_0_/_65%)]"
+            :class="{ 'preview-verse': isPreview }"
           >
             {{ bannerStore.scripture.text }}
           </p>
@@ -182,5 +190,18 @@ onBeforeUnmount(() => {
 .banner-fade-enter-from,
 .banner-fade-leave-to {
   opacity: 0;
+}
+
+.preview-verse {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+@media (min-width: 500px) {
+  .preview-verse {
+    -webkit-line-clamp: 3;
+  }
 }
 </style>

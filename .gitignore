@@ -53,3 +53,7 @@ out/
 # OS metadata
 Thumbs.db
 Desktop.ini
+
+# Runtime state
+banner-state.json
+prepared-state.json

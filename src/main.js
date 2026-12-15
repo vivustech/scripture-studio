@@ -1,5 +1,5 @@
 import './assets/main.css'
-import AppIcon from '@/components/icons/RefreshIcon.vue'
+import AppIcon from '@/components/Icon.vue'
 
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'

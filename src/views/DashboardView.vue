@@ -2,7 +2,8 @@
 import { onMounted, ref } from 'vue'
 import ScriptureSearch from '@/components/search/ScriptureSearch.vue'
 import PreparedList from '@/components/prepared/PreparedList.vue'
-import LiveScripture from '@/components/scripture/LiveScripture.vue'
+import BannerPreview from '@/components/dashboard/BannerPreview.vue'
+import DashboardHeader from '@/components/dashboard/DashboardHeader.vue'
 import { useBannerStore } from '@/stores/banner.store'
 import { usePreparedStore } from '@/stores/prepared.store'
 
@@ -17,35 +18,12 @@ onMounted(() => {
   bannerStore.initialize()
   preparedStore.initialize()
 })
-
-function refreshApp() {
-  window.location.reload()
-}
 </script>
 
 <template>
   <main class="h-dvh w-full overflow-hidden bg-app p-4">
     <div class="mx-auto flex h-full w-full max-w-3xl flex-col gap-4">
-      <header class="flex shrink-0 items-center justify-between">
-        <div>
-          <h1 class="text-xl font-bold text-text-primary">Scripture Studio</h1>
-          <p class="text-xs text-text-muted">Live Scripture Control</p>
-        </div>
-
-        <div class="flex items-center gap-2">
-          <button
-            type="button"
-            @click="refreshApp"
-            class="btn-icon flex h-10 w-10 items-center justify-center"
-            title="Refresh application"
-            aria-label="Refresh application"
-          >
-            <icon name="refresh" size="20" />
-          </button>
-
-          <RouterLink to="/settings" class="btn btn-secondary"> Settings </RouterLink>
-        </div>
-      </header>
+      <DashboardHeader />
 
       <!-- Search and Prepared Scripture share the available height. -->
       <div class="flex min-h-0 flex-1 flex-col gap-3">
@@ -121,7 +99,7 @@ function refreshApp() {
         >
           <span class="flex items-center gap-3">
             <icon name="radio" class="text-accent" size="lg" />
-            <span class="text-sm font-semibold text-text-primary"> Live Scripture </span>
+            <span class="text-sm font-semibold text-text-primary"> Preview </span>
           </span>
 
           <div class="flex items-center gap-3">
@@ -141,7 +119,7 @@ function refreshApp() {
           </div>
         </button>
 
-        <LiveScripture v-if="liveExpanded" class="pt-3" />
+        <BannerPreview v-if="liveExpanded" class="pt-3" />
       </section>
     </div>
   </main>
