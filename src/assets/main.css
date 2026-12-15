@@ -1,0 +1,95 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-app: #272a33;
+  --color-surface: #1d1f26;
+  --color-surface-raised: #3c404d;
+  --color-border: #464b59;
+
+  --color-text-primary: #f1f1f3;
+  --color-text-muted: #969696;
+
+  --color-accent: #d6b878;
+  --color-accent-hover: #e4c98e;
+
+  --color-danger: #e57373;
+  --color-success: #81c995;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  width: 100%;
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  background-color: transparent;
+  color: var(--color-text-primary);
+}
+
+@layer components {
+  /* Buttons */
+  .btn {
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors;
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-app;
+    @apply disabled:cursor-not-allowed disabled:opacity-40;
+  }
+
+  .btn-primary {
+    @apply bg-accent text-surface hover:bg-accent-hover;
+  }
+
+  .btn-secondary {
+    @apply border border-border bg-surface text-text-primary hover:bg-surface-raised;
+  }
+
+  .btn-danger {
+    @apply bg-danger/15 text-danger hover:bg-danger/25;
+  }
+
+  .btn-icon {
+    @apply cursor-pointer rounded-md p-2 text-text-muted transition-colors;
+    @apply hover:bg-[#555b6b] hover:text-text-primary;
+    @apply disabled:cursor-not-allowed disabled:opacity-40;
+  }
+
+  button {
+    @apply cursor-pointer transition-colors;
+  }
+
+  button:disabled {
+    @apply cursor-not-allowed;
+  }
+
+  /* Form controls */
+  .field {
+    @apply w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary;
+    @apply outline-none placeholder:text-text-muted;
+    @apply focus:border-accent focus:ring-1 focus:ring-accent;
+  }
+
+  .field-select {
+    @apply w-full cursor-pointer rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary;
+    @apply outline-none focus:border-accent focus:ring-1 focus:ring-accent;
+  }
+
+  .field-label {
+    @apply text-sm font-medium text-text-muted;
+  }
+
+  input[type='checkbox'],
+  input[type='radio'] {
+    accent-color: var(--color-accent);
+  }
+}

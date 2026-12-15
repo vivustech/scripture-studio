@@ -1,0 +1,186 @@
+<script setup>
+import { nextTick, onMounted, onBeforeUnmount, ref, watch, computed } from 'vue'
+import { useBannerStore } from '@/stores/banner.store'
+import { useScriptureStore } from '@/stores/scripture.store'
+
+const bannerStore = useBannerStore()
+const scriptureStore = useScriptureStore()
+
+const verseContainer = ref(null)
+const verseElement = ref(null)
+const headingElement = ref(null)
+const underlineWidth = ref(0)
+
+const MIN_FONT_SIZE = 12
+
+let resizeObserver
+
+const displayedTranslation = computed(() => {
+  const translation = scriptureStore.translations.find(
+    (item) => item.id === bannerStore.scripture.translation,
+  )
+
+  return translation?.name || bannerStore.scripture.translation
+})
+
+function fits(container, element) {
+  return (
+    element.scrollHeight <= container.clientHeight && element.scrollWidth <= container.clientWidth
+  )
+}
+
+async function fitVerse() {
+  await nextTick()
+
+  const container = verseContainer.value
+  const element = verseElement.value
+
+  if (!container || !element) return
+
+  // Restore the original responsive font size before measuring.
+  element.style.fontSize = ''
+
+  const baseFontSize = parseFloat(getComputedStyle(element).fontSize)
+
+  let low = MIN_FONT_SIZE
+  let high = baseFontSize
+  let best = MIN_FONT_SIZE
+
+  // Find the largest font size that fits.
+  element.style.fontSize = `${MIN_FONT_SIZE}px`
+
+  if (!fits(container, element)) {
+    return
+  }
+
+  while (high - low > 0.5) {
+    const middle = (low + high) / 2
+
+    element.style.fontSize = `${middle}px`
+
+    if (fits(container, element)) {
+      best = middle
+      low = middle
+    } else {
+      high = middle
+    }
+  }
+
+  element.style.fontSize = `${best}px`
+}
+
+async function updateUnderlineWidth() {
+  await nextTick()
+
+  if (!headingElement.value) return
+
+  underlineWidth.value = headingElement.value.offsetWidth + 50
+}
+
+watch(
+  () => bannerStore.scripture.text,
+  () => fitVerse(),
+)
+
+watch(() => bannerStore.scripture.reference, updateUnderlineWidth)
+
+onMounted(async () => {
+  bannerStore.initialize()
+
+  if (scriptureStore.translations.length === 0) {
+    await scriptureStore.loadTranslations()
+  }
+
+  updateUnderlineWidth()
+
+  await nextTick()
+
+  resizeObserver = new ResizeObserver(() => {
+    fitVerse()
+  })
+
+  if (verseContainer.value) {
+    resizeObserver.observe(verseContainer.value)
+  }
+
+  await document.fonts.ready
+  await fitVerse()
+})
+
+onBeforeUnmount(() => {
+  resizeObserver?.disconnect()
+})
+</script>
+
+<template>
+  <Transition name="banner-fade" appear>
+    <main
+      v-if="bannerStore.visible"
+      class="fixed inset-0 flex h-full w-full items-center justify-center px-4 py-4"
+    >
+      <div
+        v-if="bannerStore.scripture.text?.trim()"
+        class="relative flex h-full w-full max-w-none flex-col items-center gap-1 overflow-hidden rounded-lg px-8 py-3"
+        :style="{
+          '--banner-background': bannerStore.style.backgroundColor,
+          background: `
+          linear-gradient(
+            135deg,
+            color-mix(in srgb, var(--banner-background) 86%, white) 0%,
+            color-mix(in srgb, var(--banner-background) 82%, black) 100%
+          )
+        `,
+          color: bannerStore.style.textColor,
+          boxShadow: '0 2px 12px 3px rgb(0 0 0 / 35%)',
+          maxWidth: `${bannerStore.style.bannerWidth ?? 90}%`,
+        }"
+      >
+        <span
+          class="absolute right-4 top-3 text-sm font-semibold tracking-widest opacity-75 sm:text-base"
+          :style="{ color: bannerStore.style.referenceColor }"
+        >
+          {{ displayedTranslation }}
+        </span>
+        <h1
+          ref="headingElement"
+          class="w-fit shrink-0 text-2xl font-semibold leading-tight tracking-wide sm:text-3xl [text-shadow:0_2px_4px_rgb(0_0_0_/_60%)]"
+          :style="{ color: bannerStore.style.referenceColor }"
+        >
+          {{ bannerStore.scripture.reference }}
+        </h1>
+
+        <div
+          class="h-px shrink-0"
+          :style="{
+            width: `${underlineWidth}px`,
+            backgroundColor: bannerStore.style.referenceColor,
+          }"
+        ></div>
+
+        <div
+          ref="verseContainer"
+          class="flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden"
+        >
+          <p
+            ref="verseElement"
+            class="w-full text-3xl text-center font-medium leading-[1.2] sm:text-4xl [text-shadow:0_2px_5px_rgb(0_0_0_/_65%)]"
+          >
+            {{ bannerStore.scripture.text }}
+          </p>
+        </div>
+      </div>
+    </main>
+  </Transition>
+</template>
+
+<style scoped>
+.banner-fade-enter-active,
+.banner-fade-leave-active {
+  transition: opacity 300ms ease;
+}
+
+.banner-fade-enter-from,
+.banner-fade-leave-to {
+  opacity: 0;
+}
+</style>
