@@ -20,6 +20,10 @@ defineProps({
     type: Boolean,
     default: false,
   },
+  flexible: {
+    type: Boolean,
+    default: false,
+  },
 })
 
 const emit = defineEmits(['toggle', 'focus'])
@@ -28,7 +32,13 @@ const emit = defineEmits(['toggle', 'focus'])
 <template>
   <section
     :data-dashboard-section="sectionId"
-    class="grid h-full min-h-0 min-w-0 grid-rows-[3rem_minmax(0,1fr)] overflow-hidden"
+    class="grid min-w-0 overflow-hidden"
+    :class="
+      flexible
+        ? 'min-h-0 grid-rows-[3rem_minmax(0,1fr)] basis-12 shrink-0 transition-[flex-grow] duration-300 ease-in-out motion-reduce:transition-none'
+        : 'grid-rows-[3rem_auto]'
+    "
+    :style="flexible ? { flexGrow: expanded ? 1 : 0 } : undefined"
     @focusin="emit('focus')"
   >
     <button
@@ -58,12 +68,28 @@ const emit = defineEmits(['toggle', 'focus'])
       </span>
     </button>
 
+    <!-- Search and Prepared: flex-based sizing -->
     <div
-      v-show="expanded"
-      class="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-b-lg bg-black/10 px-2 pt-3"
+      v-if="flexible"
+      class="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-b-lg bg-black/10 px-2 pt-3 transition-opacity duration-200 ease-in-out"
+      :class="expanded ? 'opacity-100' : 'pointer-events-none opacity-0'"
       :inert="!expanded"
     >
       <slot />
+    </div>
+
+    <!-- Preview: animated content height -->
+    <div
+      v-else
+      class="grid min-h-0 min-w-0 overflow-hidden transition-[grid-template-rows] duration-300 ease-in-out motion-reduce:transition-none"
+      :style="{ gridTemplateRows: expanded ? '1fr' : '0fr' }"
+      :inert="!expanded"
+    >
+      <div class="min-h-0 min-w-0 overflow-hidden">
+        <div class="rounded-b-lg bg-black/10 px-2 pt-3">
+          <slot />
+        </div>
+      </div>
     </div>
   </section>
 </template>

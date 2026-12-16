@@ -65,14 +65,12 @@ onMounted(() => {
     <DashboardHeader />
 
     <div
-      class="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-hidden transition-[grid-template-rows] duration-200 ease-in-out"
-      :style="{
-        gridTemplateRows: `${searchExpanded ? 'minmax(0, 1fr)' : '3rem'} ${preparedExpanded ? 'minmax(0, 1fr)' : '3rem'}`,
-      }"
+      class="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden"
       @focusin="handleFocusin"
       @focusout="handleFocusout"
     >
       <DashboardSection
+        flexible
         section-id="search"
         title="Scripture Search"
         icon="search"
@@ -84,6 +82,7 @@ onMounted(() => {
       </DashboardSection>
 
       <DashboardSection
+        flexible
         section-id="prepared"
         title="Prepared Scripture"
         icon="book-open"
