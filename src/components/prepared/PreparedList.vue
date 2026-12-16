@@ -205,6 +205,12 @@ function removePassage(passage) {
   }
 }
 
+function handleFocusout(event) {
+  if (!event.currentTarget.contains(event.relatedTarget)) {
+    preparedStore.clearSelection()
+  }
+}
+
 // Keep the selected passage visible.
 watch(currentPassage, (passage) => {
   if (passage) scrollPassageIntoView(passage.id)
@@ -230,6 +236,7 @@ watch(
     tabindex="0"
     @keydown="handleKeydown"
     @keyup="handleKeyup"
+    @focusout="handleFocusout"
   >
     <div
       v-if="preparedStore.passages.length === 0"

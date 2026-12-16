@@ -19,8 +19,12 @@ function normalizePreparedState(state) {
     )
   })
 
+  const requestedIndex = Number(state.currentIndex)
+
   const currentIndex = passages.length
-    ? Math.min(Math.max(Number(state.currentIndex) || 0, 0), passages.length - 1)
+    ? Number.isInteger(requestedIndex)
+      ? Math.min(Math.max(requestedIndex, -1), passages.length - 1)
+      : 0
     : -1
 
   return { passages, currentIndex }
@@ -157,6 +161,12 @@ export const usePreparedStore = defineStore('prepared', () => {
     publishState()
   }
 
+  function clearSelection() {
+    if (currentIndex.value === -1) return
+    currentIndex.value = -1
+    publishState()
+  }
+
   return {
     passages,
     currentIndex,
@@ -171,5 +181,6 @@ export const usePreparedStore = defineStore('prepared', () => {
     next,
     reorderPassages,
     clearPassages,
+    clearSelection,
   }
 })

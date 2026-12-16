@@ -156,14 +156,13 @@ function normalizePreparedState(savedState, fallback = DEFAULT_PREPARED_STATE) {
     })
 
   const fallbackIndex = fallback.currentIndex
+  const requestedIndex = savedState.currentIndex
 
   const currentIndex =
     passages.length === 0
       ? -1
-      : Number.isInteger(savedState.currentIndex) &&
-          savedState.currentIndex >= 0 &&
-          savedState.currentIndex < passages.length
-        ? savedState.currentIndex
+      : Number.isInteger(requestedIndex) && requestedIndex >= -1 && requestedIndex < passages.length
+        ? requestedIndex
         : Number.isInteger(fallbackIndex) && fallbackIndex >= 0 && fallbackIndex < passages.length
           ? fallbackIndex
           : 0
