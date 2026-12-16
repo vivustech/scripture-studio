@@ -6,7 +6,7 @@ const isLoading = ref(true)
 
 <template>
   <section class="w-full overflow-hidden">
-    <div class="relative aspect-[4/1] w-full overflow-hidden bg-surface">
+    <div class="relative aspect-[4/1] w-full overflow-hidden">
       <div v-if="isLoading" class="absolute inset-0 z-10 flex items-center justify-center">
         <div class="h-6 w-6 animate-spin rounded-full border-2 border-border border-t-accent" />
       </div>
