@@ -64,7 +64,10 @@ function navigate(direction) {
 
   if (targetIndex < 0 || targetIndex >= passages.length) return
 
-  selectPassage(passages[targetIndex].id)
+  const passage = passages[targetIndex]
+
+  selectPassage(passage.id)
+  displayPassage(passage)
 }
 
 function handleKeydown(event) {
