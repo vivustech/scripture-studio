@@ -9,6 +9,7 @@ const bannerStore = useBannerStore()
 const scrollContainer = ref(null)
 const preparedSection = ref(null)
 const scrollBehavior = ref('smooth')
+
 let lastArrowNavigation = 0
 const ARROW_NAVIGATION_INTERVAL = 50
 
@@ -171,14 +172,16 @@ function handleKeyup(event) {
 }
 
 async function scrollPassageIntoView(passageId) {
+  if (!passageId) return
+
   await nextTick()
 
   requestAnimationFrame(() => {
     const container = scrollContainer.value
 
-    if (!container || !passageId) return
+    if (!container) return
 
-    const row = Array.from(container.children).find(
+    const row = Array.from(container.querySelectorAll('[data-passage-id]')).find(
       (element) => element.dataset.passageId === passageId,
     )
 
@@ -187,13 +190,39 @@ async function scrollPassageIntoView(passageId) {
     const containerRect = container.getBoundingClientRect()
     const rowRect = row.getBoundingClientRect()
 
-    if (rowRect.top < containerRect.top || rowRect.bottom > containerRect.bottom) {
-      row.scrollIntoView({
-        block: 'nearest',
-        behavior: scrollBehavior.value,
-      })
+    const visibleTop = containerRect.top + container.clientTop
+    const visibleBottom = visibleTop + container.clientHeight
+
+    let scrollDelta = 0
+
+    if (rowRect.top < visibleTop) {
+      scrollDelta = rowRect.top - visibleTop
+    } else if (rowRect.bottom > visibleBottom) {
+      scrollDelta = rowRect.bottom - visibleBottom
+    } else {
+      return
     }
+
+    container.scrollTo({
+      top: container.scrollTop + scrollDelta,
+      behavior: scrollBehavior.value,
+    })
   })
+}
+
+function handlePassageMoveEnd(event) {
+  const selectedId = currentPassage.value?.id
+
+  // Only check visibility when the selected row finishes moving.
+  if (
+    event.propertyName !== 'transform' ||
+    !selectedId ||
+    event.target?.dataset?.passageId !== selectedId
+  ) {
+    return
+  }
+
+  scrollPassageIntoView(selectedId)
 }
 
 function removePassage(passage) {
@@ -214,10 +243,17 @@ function handleFocusout(event) {
   }
 }
 
-// Keep the selected passage visible.
-watch(currentPassage, (passage) => {
-  if (passage) scrollPassageIntoView(passage.id)
-})
+// Keep the selected passage visible when selection or order changes.
+watch(
+  () => [preparedStore.currentPassage?.id, ...preparedStore.passages.map((passage) => passage.id)],
+  () => {
+    const passage = currentPassage.value
+
+    if (passage) {
+      scrollPassageIntoView(passage.id)
+    }
+  },
+)
 
 // Follow passages displayed from another control or browser instance.
 watch(
@@ -227,7 +263,9 @@ watch(
       (item) => item.reference === reference && item.translation === translation,
     )
 
-    if (passage) scrollPassageIntoView(passage.id)
+    if (passage) {
+      scrollPassageIntoView(passage.id)
+    }
   },
 )
 </script>
@@ -248,69 +286,72 @@ watch(
       No prepared verses yet.
     </div>
 
-    <div
-      v-else
-      ref="scrollContainer"
-      class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pr-1 pb-3"
-    >
-      <div
-        v-for="(passage, index) in preparedStore.passages"
-        :key="passage.id"
-        :data-passage-id="passage.id"
-        @click="selectPassage(passage.id)"
-        class="flex shrink-0 cursor-pointer items-center gap-2 rounded-lg border p-2 hover:bg-surface-raised"
-        :class="{
-          'border-accent bg-accent/10': passage.id === currentPassage?.id,
-          'border-border bg-surface': passage.id !== currentPassage?.id,
-        }"
+    <div v-else ref="scrollContainer" class="min-h-0 min-w-0 flex-1 overflow-y-auto pr-1 pb-3">
+      <TransitionGroup
+        name="passage"
+        tag="div"
+        class="flex flex-col gap-1"
+        @transitionend="handlePassageMoveEnd"
       >
-        <span
-          class="h-full w-1.5 shrink-0 rounded-md"
-          :class="isDisplayed(passage) ? 'bg-success' : 'bg-transparent'"
-          :title="isDisplayed(passage) ? 'Currently displayed' : ''"
-        />
+        <div
+          v-for="(passage, index) in preparedStore.passages"
+          :key="passage.id"
+          :data-passage-id="passage.id"
+          @click="selectPassage(passage.id)"
+          class="flex shrink-0 cursor-pointer items-center gap-2 rounded-lg border p-2 hover:bg-surface-raised"
+          :class="{
+            'border-accent bg-accent/10': passage.id === currentPassage?.id,
+            'border-border bg-surface': passage.id !== currentPassage?.id,
+          }"
+        >
+          <span
+            class="h-full w-1.5 shrink-0 rounded-md"
+            :class="isDisplayed(passage) ? 'bg-success' : 'bg-transparent'"
+            :title="isDisplayed(passage) ? 'Currently displayed' : ''"
+          />
 
-        <div class="min-w-0 flex-1 text-left">
-          <span class="block text-sm font-medium text-text-primary">
-            {{ passage.reference }}
-          </span>
+          <div class="min-w-0 flex-1 text-left">
+            <span class="block text-sm font-medium text-text-primary">
+              {{ passage.reference }}
+            </span>
 
-          <span class="block truncate text-xs text-text-muted">
-            {{ passage.text }}
-          </span>
+            <span class="block truncate text-xs text-text-muted">
+              {{ passage.text }}
+            </span>
+          </div>
+
+          <div class="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              :disabled="index === 0"
+              @click.stop="moveUp(index)"
+              class="btn-icon flex h-11 w-8 items-center justify-center text-lg"
+              aria-label="Move verse up"
+            >
+              ↑
+            </button>
+
+            <button
+              type="button"
+              :disabled="index === preparedStore.passages.length - 1"
+              @click.stop="moveDown(index)"
+              class="btn-icon flex h-11 w-8 items-center justify-center text-lg"
+              aria-label="Move verse down"
+            >
+              ↓
+            </button>
+
+            <button
+              type="button"
+              @click.stop="removePassage(passage)"
+              class="btn-icon flex h-11 w-8 items-center justify-center text-lg text-danger hover:text-danger"
+              aria-label="Remove verse"
+            >
+              ×
+            </button>
+          </div>
         </div>
-
-        <div class="flex shrink-0 items-center gap-1">
-          <button
-            type="button"
-            :disabled="index === 0"
-            @click.stop="moveUp(index)"
-            class="btn-icon flex h-11 w-11 items-center justify-center text-lg"
-            aria-label="Move verse up"
-          >
-            ↑
-          </button>
-
-          <button
-            type="button"
-            :disabled="index === preparedStore.passages.length - 1"
-            @click.stop="moveDown(index)"
-            class="btn-icon flex h-11 w-11 items-center justify-center text-lg"
-            aria-label="Move verse down"
-          >
-            ↓
-          </button>
-
-          <button
-            type="button"
-            @click.stop="removePassage(passage)"
-            class="btn-icon flex h-11 w-11 items-center justify-center text-lg text-danger hover:text-danger"
-            aria-label="Remove verse"
-          >
-            ×
-          </button>
-        </div>
-      </div>
+      </TransitionGroup>
     </div>
 
     <div class="flex shrink-0 items-center gap-2">
@@ -352,3 +393,15 @@ watch(
     </p>
   </section>
 </template>
+
+<style scoped>
+.passage-move {
+  transition: transform 150ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .passage-move {
+    transition: none;
+  }
+}
+</style>
