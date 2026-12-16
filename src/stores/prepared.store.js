@@ -82,14 +82,16 @@ export const usePreparedStore = defineStore('prepared', () => {
     publishState()
   }
 
-  function removePassage(id) {
+  function removePassage(id, options = {}) {
     const index = passages.value.findIndex((passage) => passage.id === id)
 
     if (index === -1) return
 
     passages.value.splice(index, 1)
 
-    if (passages.value.length === 0) {
+    if (options.clearSelection) {
+      currentIndex.value = -1
+    } else if (passages.value.length === 0) {
       currentIndex.value = -1
     } else if (index < currentIndex.value) {
       currentIndex.value--

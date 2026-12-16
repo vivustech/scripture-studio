@@ -26,8 +26,12 @@ const displayedTranslation = computed(() => {
 })
 
 function fits(container, element) {
+  const containerRect = container.getBoundingClientRect()
+  const elementRect = element.getBoundingClientRect()
+
   return (
-    element.scrollHeight <= container.clientHeight && element.scrollWidth <= container.clientWidth
+    elementRect.height <= containerRect.height + 0.5 &&
+    elementRect.width <= containerRect.width + 0.5
   )
 }
 
@@ -86,6 +90,14 @@ watch(
 
 watch(() => bannerStore.scripture.reference, updateUnderlineWidth)
 
+watch(
+  () => bannerStore.visible,
+  (visible) => {
+    if (visible) fitVerse()
+  },
+  { flush: 'post' },
+)
+
 onMounted(async () => {
   bannerStore.initialize()
 
@@ -115,70 +127,70 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <Transition name="banner-fade" appear>
-    <main
-      v-if="bannerStore.visible || isPreview"
-      class="fixed inset-0 flex h-full w-full items-center justify-center px-4 py-4"
-    >
-      <div v-if="isPreview && !bannerStore.visible" class="font-medium text-text-muted">
-        Banner Hidden
-      </div>
+  <main
+    class="fixed inset-0 flex h-full w-full items-center justify-center px-4 py-4 transition-opacity duration-300"
+    :class="{ 'pointer-events-none opacity-0': !bannerStore.visible && !isPreview }"
+  >
+    <div v-if="isPreview && !bannerStore.visible" class="font-medium text-text-muted">
+      Banner Hidden
+    </div>
 
-      <div
-        v-else-if="bannerStore.scripture.text?.trim()"
-        class="relative flex h-full w-full max-w-none flex-col items-center gap-1 overflow-hidden rounded-lg px-8 py-3"
-        :style="{
-          '--banner-background': bannerStore.style.backgroundColor,
-          background: `
+    <div
+      v-else-if="bannerStore.scripture.text?.trim()"
+      class="relative flex h-full w-full max-w-none flex-col items-center gap-1 overflow-hidden rounded-lg px-8 py-3 transition-opacity duration-300"
+      :class="{ 'opacity-0': !bannerStore.visible }"
+      :style="{
+        '--banner-background': bannerStore.style.backgroundColor,
+        background: `
           linear-gradient(
             135deg,
             color-mix(in srgb, var(--banner-background) 86%, white) 0%,
             color-mix(in srgb, var(--banner-background) 82%, black) 100%
           )
         `,
-          color: bannerStore.style.textColor,
-          boxShadow: '0 2px 12px 3px rgb(0 0 0 / 35%)',
-          maxWidth: isPreview ? '100%' : `${bannerStore.style.bannerWidth ?? 90}%`,
-        }"
+        color: bannerStore.style.textColor,
+        boxShadow: '0 2px 12px 3px rgb(0 0 0 / 35%)',
+        maxWidth: isPreview ? '100%' : `${bannerStore.style.bannerWidth ?? 90}%`,
+      }"
+    >
+      <span
+        class="absolute right-4 top-3 text-sm font-semibold tracking-widest opacity-75 sm:text-base"
+        :style="{ color: bannerStore.style.referenceColor }"
       >
-        <span
-          class="absolute right-4 top-3 text-sm font-semibold tracking-widest opacity-75 sm:text-base"
-          :style="{ color: bannerStore.style.referenceColor }"
-        >
-          {{ displayedTranslation }}
-        </span>
-        <h1
-          ref="headingElement"
-          lass="w-fit shrink-0 font-semibold leading-tight tracking-wide [text-shadow:0_2px_4px_rgb(0_0_0_/_60%)]"
-          :style="{ color: bannerStore.style.referenceColor }"
-        >
-          {{ bannerStore.scripture.reference }}
-        </h1>
+        {{ displayedTranslation }}
+      </span>
 
-        <div
-          class="h-px shrink-0"
-          :style="{
-            width: `${underlineWidth}px`,
-            backgroundColor: bannerStore.style.referenceColor,
-          }"
-        ></div>
+      <h1
+        ref="headingElement"
+        class="w-fit shrink-0 font-semibold leading-tight tracking-wide [text-shadow:0_2px_4px_rgb(0_0_0_/_60%)]"
+        :style="{ color: bannerStore.style.referenceColor }"
+      >
+        {{ bannerStore.scripture.reference }}
+      </h1>
 
-        <div
-          ref="verseContainer"
-          class="flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden"
-          :class="{ 'px-2': isPreview, 'px-8': !isPreview }"
+      <div
+        class="h-px shrink-0"
+        :style="{
+          width: `${underlineWidth}px`,
+          backgroundColor: bannerStore.style.referenceColor,
+        }"
+      ></div>
+
+      <div
+        ref="verseContainer"
+        class="flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden"
+        :class="{ 'px-2': isPreview, 'px-8': !isPreview }"
+      >
+        <p
+          ref="verseElement"
+          class="w-full text-3xl text-center font-medium leading-[1.2] sm:text-4xl [text-shadow:0_2px_5px_rgb(0_0_0_/_65%)]"
+          :class="{ 'preview-verse': isPreview }"
         >
-          <p
-            ref="verseElement"
-            class="w-full text-3xl text-center font-medium leading-[1.2] sm:text-4xl [text-shadow:0_2px_5px_rgb(0_0_0_/_65%)]"
-            :class="{ 'preview-verse': isPreview }"
-          >
-            {{ bannerStore.scripture.text }}
-          </p>
-        </div>
+          {{ bannerStore.scripture.text }}
+        </p>
       </div>
-    </main>
-  </Transition>
+    </div>
+  </main>
 </template>
 
 <style scoped>

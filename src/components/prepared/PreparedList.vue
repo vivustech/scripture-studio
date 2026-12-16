@@ -18,6 +18,10 @@ const currentPassageDisplayed = computed(() => {
   return bannerStore.visible && currentPassage.value && isDisplayed(currentPassage.value)
 })
 
+const shouldHideBanner = computed(() => {
+  return bannerStore.visible && (!currentPassage.value || currentPassageDisplayed.value)
+})
+
 function isDisplayed(passage) {
   return (
     bannerStore.visible &&
@@ -41,9 +45,7 @@ function displayPassage(passage) {
 }
 
 function toggleDisplay() {
-  if (!currentPassage.value) return
-
-  if (currentPassageDisplayed.value) {
+  if (shouldHideBanner.value) {
     bannerStore.setVisibility(false)
     return
   }
@@ -145,10 +147,13 @@ function handleKeydown(event) {
     if (currentPassageDisplayed.value) {
       const nextPassage = passages[index + 1]
 
-      if (!nextPassage) return
+      if (nextPassage) {
+        selectPassage(nextPassage.id)
+        displayPassage(nextPassage)
+      } else {
+        bannerStore.setVisibility(false)
+      }
 
-      selectPassage(nextPassage.id)
-      displayPassage(nextPassage)
       return
     }
 
@@ -186,6 +191,18 @@ async function scrollPassageIntoView(passageId) {
       })
     }
   })
+}
+
+function removePassage(passage) {
+  const wasDisplayed = isDisplayed(passage)
+
+  preparedStore.removePassage(passage.id, {
+    clearSelection: wasDisplayed,
+  })
+
+  if (wasDisplayed) {
+    bannerStore.setVisibility(false)
+  }
 }
 
 // Keep the selected passage visible.
@@ -276,7 +293,7 @@ watch(
 
           <button
             type="button"
-            @click.stop="preparedStore.removePassage(passage.id)"
+            @click.stop="removePassage(passage)"
             class="btn-icon flex h-11 w-11 items-center justify-center text-lg text-danger hover:text-danger"
             aria-label="Remove verse"
           >
@@ -298,16 +315,16 @@ watch(
 
       <button
         type="button"
-        :disabled="!currentPassage"
+        :disabled="!shouldHideBanner && !currentPassage"
         @click="toggleDisplay"
         class="btn flex-[1.5]"
         :class="
-          currentPassageDisplayed
+          shouldHideBanner
             ? 'border-danger bg-danger text-white hover:bg-danger/90'
             : 'border-success bg-success text-white hover:bg-success/90'
         "
       >
-        {{ currentPassageDisplayed ? 'Hide' : 'Display' }}
+        {{ shouldHideBanner ? 'Hide' : 'Display' }}
       </button>
 
       <button
