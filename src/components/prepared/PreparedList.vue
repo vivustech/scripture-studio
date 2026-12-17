@@ -305,7 +305,7 @@ watch(
           }"
         >
           <span
-            class="h-full w-1.5 shrink-0 rounded-md"
+            class="w-1.5 shrink-0 self-stretch rounded-md"
             :class="isDisplayed(passage) ? 'bg-success' : 'bg-transparent'"
             :title="isDisplayed(passage) ? 'Currently displayed' : ''"
           />

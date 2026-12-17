@@ -1,3 +1,4 @@
+import { APP_CONFIG } from '@/config/app'
 import { app, BrowserWindow, dialog, utilityProcess } from 'electron'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -37,7 +38,7 @@ function createWindow() {
     height: 900,
     minWidth: 400,
     minHeight: 650,
-    title: 'Scripture Studio',
+    title: APP_CONFIG.name,
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
@@ -53,11 +54,11 @@ function createWindow() {
 }
 
 function startApplication() {
-  console.log('Starting Scripture Studio backend...')
+  console.log(`Starting ${APP_CONFIG.name} backend...`)
 
   try {
     backendProcess = utilityProcess.fork(BACKEND_FILE, [app.getPath('userData')], {
-      serviceName: 'Scripture Studio Backend',
+      serviceName: `${APP_CONFIG.name} Backend`,
       stdio: 'inherit',
     })
 
@@ -69,7 +70,7 @@ function startApplication() {
 
       if (message.type === 'error') {
         dialog.showErrorBox(
-          'Scripture Studio',
+          `${APP_CONFIG.name}`,
           `Unable to start the backend:\n\n${message.message}`,
         )
 
@@ -88,7 +89,7 @@ function startApplication() {
       shutdownTimer = null
 
       if (!isQuitting) {
-        dialog.showErrorBox('Scripture Studio', 'The application backend stopped unexpectedly.')
+        dialog.showErrorBox(`${APP_CONFIG.name}`, 'The application backend stopped unexpectedly.')
 
         app.quit()
       }
@@ -96,7 +97,7 @@ function startApplication() {
   } catch (error) {
     backendProcess = null
 
-    dialog.showErrorBox('Scripture Studio', `Unable to launch the backend:\n\n${error.message}`)
+    dialog.showErrorBox(`${APP_CONFIG.name}`, `Unable to launch the backend:\n\n${error.message}`)
 
     app.quit()
   }
